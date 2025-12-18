@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="tr" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Otomatik Yoklama </title>
+
+  <style>
+    :root{
+      --bg: #0b1220;
+      --panel: rgba(255,255,255,.06);
+      --panel2: rgba(255,255,255,.09);
+      --text: #e8eefc;
+      --muted:#a8b3cf;
+      --border: rgba(255,255,255,.12);
+      --accent:#7c5cff;
+      --shadow: 0 20px 60px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    [data-theme="light"]{
+      --bg: #f6f7fb;
+      --panel: rgba(0,0,0,.04);
+      --panel2: rgba(0,0,0,.06);
+      --text: #101628;
+      --muted:#4b556b;
+      --border: rgba(0,0,0,.10);
+      --accent:#5b5cff;
+      --shadow: 0 16px 50px rgba(16,22,40,.12);
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, "Segoe UI", Tahoma, Arial;
+      background: radial-gradient(1200px 600px at 70% 10%, rgba(124,92,255,.28), transparent 55%),
+                  radial-gradient(900px 500px at 10% 20%, rgba(0,190,255,.18), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+      min-height:100vh;
+    }
+
+    .wrap{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+    .top{
+      display:flex; gap:14px; align-items:center; justify-content:space-between;
+      margin-bottom:18px;
+    }
+    .brand{display:flex; align-items:center; gap:10px;}
+    .logo{
+      width:44px; height:44px; border-radius:14px;
+      background: linear-gradient(135deg, rgba(124,92,255,1), rgba(0,190,255,.9));
+      box-shadow: var(--shadow);
+    }
+    h1{font-size:20px;margin:0}
+    .sub{margin:2px 0 0;color:var(--muted);font-size:13px}
+
+    .actions{display:flex; gap:10px; align-items:center}
+    .btn{
+      border:1px solid var(--border);
+      background: linear-gradient(180deg, var(--panel2), var(--panel));
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:14px;
+      cursor:pointer;
+      display:flex; gap:8px; align-items:center;
+      box-shadow: 0 10px 30px rgba(0,0,0,.12);
+      user-select:none;
+      transition: transform 0.2s;
+    }
+    .btn:hover{transform: translateY(-1px)}
+    .btn:active{transform: translateY(0)}
+    .btn:disabled{opacity:0.5; cursor:not-allowed}
+    .pill{
+      border:1px solid var(--border);
+      background: var(--panel);
+      padding:8px 12px;
+      border-radius:999px;
+      color:var(--muted);
+      font-size:12px;
+      display:flex; gap:8px; align-items:center;
+    }
+
+    .card{
+      border:1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .toolbar{
+      padding:14px;
+      display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+      border-bottom:1px solid var(--border);
+      background: linear-gradient(180deg, var(--panel2), var(--panel));
+    }
+    .search{
+      flex:1;
+      min-width:220px;
+      position:relative;
+    }
+    .search input{
+      width:100%;
+      padding:12px 12px 12px 42px;
+      border-radius:14px;
+      border:1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      outline:none;
+    }
+    .search .icon{
+      position:absolute; left:12px; top:50%; transform:translateY(-50%);
+      opacity:.8;
+    }
+
+    .table-wrap{overflow:auto}
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      min-width:720px;
+    }
+    thead th{
+      position:sticky; top:0;
+      background: rgba(0,0,0,.14);
+      backdrop-filter: blur(10px);
+      border-bottom:1px solid var(--border);
+      color: var(--muted);
+      font-weight:600;
+      text-align:left;
+      padding:12px 12px;
+      font-size:12px;
+      white-space:nowrap;
+    }
+    [data-theme="light"] thead th{ background: rgba(255,255,255,.9); }
+
+    tbody td{
+      padding:12px 12px;
+      border-bottom:1px solid var(--border);
+      vertical-align:top;
+      font-size:14px;
+      line-height:1.4;
+    }
+    tbody tr:hover td{ background: rgba(124,92,255,.08); }
+
+    .footer{
+      padding:12px 14px;
+      display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    .status{padding:10px 14px;color:var(--muted);font-size:13px;}
+    .error{color:#ffb4b4;}
+    .success{color:#6eff9d;}
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Otomatik Yoklama Kayıt Paneli</h1>
+          <div class="sub">Sadece görüntüleme • Arama • Seçili sütunlar</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <div class="pill" id="metaPill">Sütun: —</div>
+
+        <button class="btn" id="themeBtn" title="Tema değiştir">
+          <span>🌙</span><span>Tema</span>
+        </button>
+
+        <button class="btn" id="refreshBtn" title="Verileri yenile">
+          <span>⟲</span><span>Yenile</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <div class="search">
+          <span class="icon">🔎</span>
+          <input id="q" type="search" placeholder="Tabloda ara (tüm değerler)..." disabled />
+        </div>
+        <div class="pill" id="rowsPill">0 satır</div>
+        <div class="pill" id="updatedPill">Son güncelleme: —</div>
+      </div>
+
+      <div id="status" class="status">Verileri yüklemek için <b>Yenile</b> butonuna basın.</div>
+
+      <div class="table-wrap">
+        <table id="tbl" hidden>
+          <thead><tr id="theadRow"></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="footer">
+        <button class="btn" id="downloadBtn" title="CSV indir" disabled>
+          <span>⬇</span><span>CSV İndir</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/** 1) CSV linkini buraya yapıştır */
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRQ9P0uIlcSRg6mJKUyHbmb_f3nlXSFAaIMg91lyi9DU6wrTztVE6tuJ4nVOV_0jXlXZu9VKCymB789/pub?output=csv";
+
+/**
+ * 2) Sadece bu sütunları göster (Google Sheet başlıklarıyla birebir aynı olmalı)
+ */
+const KEEP_COLUMNS = [
+  "Tarih",        // Date column header in your sheet
+  "Kişi Adı",     // Person name header
+  "Güven Oranı"   // Confidence header
+];
+
+/**
+ * 3) İstersen başlıkları ekranda daha "standart" gösterelim (opsiyonel)
+ */
+const DISPLAY_LABELS = {
+  "Tarih": "Tarih",
+  "Kişi Adı": "Kişi Adı",
+  "Güven Oranı": "Güven Oranı"
+};
+
+// مفاتيح التخزين المحلي
+const STORAGE_KEY = "sheet_data_cache";
+const STORAGE_TIMESTAMP = "sheet_last_updated";
+
+/** Tema */
+const root = document.documentElement;
+const savedTheme = localStorage.getItem("theme") || "dark";
+setTheme(savedTheme);
+
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+  setTheme(next);
+});
+
+function setTheme(theme){
+  root.setAttribute("data-theme", theme === "light" ? "light" : "dark");
+  localStorage.setItem("theme", theme);
+  document.getElementById("themeBtn").firstElementChild.textContent = theme === "light" ? "☀️" : "🌙";
+}
+
+/** DOM */
+let rawCSV = "";
+let headers = [];
+let rows = [];
+let filteredHeaders = [];
+let keepIdx = [];
+
+const statusEl = document.getElementById("status");
+const tbl = document.getElementById("tbl");
+const theadRow = document.getElementById("theadRow");
+const tbody = document.getElementById("tbody");
+const q = document.getElementById("q");
+const rowsPill = document.getElementById("rowsPill");
+const metaPill = document.getElementById("metaPill");
+const updatedPill = document.getElementById("updatedPill");
+const downloadBtn = document.getElementById("downloadBtn");
+const refreshBtn = document.getElementById("refreshBtn");
+
+refreshBtn.addEventListener("click", () => load(true));
+
+downloadBtn.addEventListener("click", () => {
+  if(!rawCSV) return;
+  const blob = new Blob([rawCSV], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "sheet_" + new Date().toISOString().slice(0,10) + ".csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+q.addEventListener("input", () => render());
+
+/** تحميل البيانات من الذاكرة عند فتح الصفحة */
+window.addEventListener("DOMContentLoaded", () => {
+  loadFromCache();
+});
+
+/** حفظ البيانات في التخزين المحلي */
+function saveToCache(csvData, timestamp) {
+  try {
+    localStorage.setItem(STORAGE_KEY, csvData);
+    localStorage.setItem(STORAGE_TIMESTAMP, timestamp);
+  } catch (e) {
+    console.warn("تعذر حفظ البيانات في التخزين المحلي:", e);
+  }
+}
+
+/** تحميل البيانات من التخزين المحلي */
+function loadFromCache() {
+  const cachedData = localStorage.getItem(STORAGE_KEY);
+  const cachedTime = localStorage.getItem(STORAGE_TIMESTAMP);
+  
+  if (cachedData && cachedTime) {
+    rawCSV = cachedData;
+    processCSVData();
+    
+    const loadTime = new Date(cachedTime).toLocaleString("tr-TR");
+    updatedPill.textContent = "Son güncelleme: " + loadTime;
+    
+    statusEl.className = "status success";
+    statusEl.innerHTML = "✅ Veriler önbellekten yüklendi. Güncel veriler için <b>Yenile</b> butonuna basın.";
+    
+    q.disabled = false;
+    downloadBtn.disabled = false;
+    tbl.hidden = false;
+  }
+}
+
+/** معالجة بيانات CSV */
+function processCSVData() {
+  const parsed = parseCSV(rawCSV);
+  if (parsed.length === 0) {
+    throw new Error("CSV boş");
+  }
+
+  headers = parsed[0].map(h => (h ?? "").trim());
+  rows = parsed.slice(1);
+
+  // اختيار الأعمدة المطلوبة
+  keepIdx = KEEP_COLUMNS
+    .map(name => headers.findIndex(h => h === name))
+    .filter(i => i !== -1);
+
+  filteredHeaders = KEEP_COLUMNS.filter(name => headers.includes(name));
+
+  // التحقق من الأعمدة المفقودة
+  if (filteredHeaders.length !== KEEP_COLUMNS.length) {
+    const missing = KEEP_COLUMNS.filter(name => !headers.includes(name));
+    statusEl.className = "status error";
+    statusEl.innerHTML =
+      "⚠️ Bazı sütun başlıkları bulunamadı: <b>" + missing.join(", ") + "</b><br>" +
+      "Google Sheet başlıklarını kontrol edin veya <b>KEEP_COLUMNS</b> listesini güncelleyin.";
+  }
+
+  metaPill.textContent = "Sütun: " + filteredHeaders.length;
+
+  // ترتيب البيانات عكسياً حسب التاريخ (الأحدث أولاً)
+  sortRowsByDate();
+  
+  render();
+}
+
+/** ترتيب الصفوف حسب التاريخ (الأحدث أولاً) */
+function sortRowsByDate() {
+  const dateColIndex = headers.findIndex(h => h === "Tarih");
+  
+  if (dateColIndex === -1) {
+    // إذا لم يتم العثور على عمود التاريخ، اعكس الترتيب فقط
+    rows.reverse();
+    return;
+  }
+
+  rows.sort((a, b) => {
+    const dateA = parseDate(a[dateColIndex]);
+    const dateB = parseDate(b[dateColIndex]);
+    
+    // ترتيب تنازلي (الأحدث أولاً)
+    return dateB - dateA;
+  });
+}
+
+/** تحويل التاريخ إلى كائن Date */
+function parseDate(dateStr) {
+  if (!dateStr) return new Date(0);
+  
+  // محاولة تحليل التاريخ بصيغ مختلفة
+  // صيغة: YYYY-MM-DD HH:MM:SS
+  const parts = dateStr.split(/[\s-:]/);
+  
+  if (parts.length >= 6) {
+    return new Date(
+      parseInt(parts[0]),      // Year
+      parseInt(parts[1]) - 1,  // Month (0-based)
+      parseInt(parts[2]),      // Day
+      parseInt(parts[3]),      // Hour
+      parseInt(parts[4]),      // Minute
+      parseInt(parts[5])       // Second
+    );
+  }
+  
+  // محاولة التحليل التلقائي
+  const date = new Date(dateStr);
+  return isNaN(date.getTime()) ? new Date(0) : date;
+}
+
+/** تحميل CSV من الإنترنت */
+async function load(forceRefresh = false) {
+  tbl.hidden = true;
+  statusEl.className = "status";
+  statusEl.textContent = "Yükleniyor…";
+  refreshBtn.disabled = true;
+
+  try {
+    if (!SHEET_CSV_URL || SHEET_CSV_URL.includes("PASTE_YOUR_CSV_URL_HERE")) {
+      statusEl.className = "status error";
+      statusEl.innerHTML = "⚠️ Lütfen <b>SHEET_CSV_URL</b> içine CSV linkini ekleyin.";
+      refreshBtn.disabled = false;
+      return;
+    }
+
+    const res = await fetch(SHEET_CSV_URL, { 
+      cache: forceRefresh ? "reload" : "default"
+    });
+    
+    if (!res.ok) throw new Error("HTTP " + res.status);
+
+    rawCSV = await res.text();
+    
+    // حفظ البيانات في التخزين المحلي
+    const currentTime = new Date().toISOString();
+    saveToCache(rawCSV, currentTime);
+
+    processCSVData();
+
+    updatedPill.textContent = "Son güncelleme: " + new Date().toLocaleString("tr-TR");
+
+    statusEl.className = "status success";
+    statusEl.textContent = "✅ Veriler başarıyla güncellendi!";
+
+    q.disabled = false;
+    downloadBtn.disabled = false;
+    tbl.hidden = false;
+
+    // إخفاء رسالة النجاح بعد 3 ثوانٍ
+    setTimeout(() => {
+      if (statusEl.className.includes("success")) {
+        statusEl.textContent = "";
+      }
+    }, 3000);
+
+  } catch (err) {
+    statusEl.className = "status error";
+    statusEl.textContent =
+      "Veriler alınamadı. Sheet 'Publish to web' olmalı ve CSV linki doğru olmalı. (" + err.message + ")";
+  } finally {
+    refreshBtn.disabled = false;
+  }
+}
+
+/** Render */
+function render() {
+  const term = (q.value || "").trim().toLowerCase();
+
+  // Başlıklar
+  theadRow.innerHTML = filteredHeaders.map(h => {
+    const label = DISPLAY_LABELS[h] ?? h;
+    return `<th>${escapeHtml(label)}</th>`;
+  }).join("");
+
+  // Satırları sütunlara göre daralt
+  const reduced = rows.map(r => keepIdx.map(i => r[i] ?? ""));
+
+  // Filtre
+  const filtered = term
+    ? reduced.filter(r => r.join(" ").toLowerCase().includes(term))
+    : reduced;
+
+  rowsPill.textContent = `${filtered.length} satır`;
+
+  // Body
+  tbody.innerHTML = filtered.map(r => {
+    const cells = r.map(cell => `<td>${escapeHtml(cell)}</td>`).join("");
+    return `<tr>${cells}</tr>`;
+  }).join("");
+}
+
+/** CSV Parser */
+function parseCSV(text) {
+  const rows = [];
+  let row = [], cell = "", inQuotes = false;
+
+  text = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (ch === '"') {
+      if (inQuotes && next === '"') { 
+        cell += '"'; 
+        i++; 
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === "," && !inQuotes) {
+      row.push(cell); 
+      cell = "";
+    } else if (ch === "\n" && !inQuotes) {
+      row.push(cell);
+      if (row.some(x => x.trim() !== "")) rows.push(row);
+      row = []; 
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+  
+  if (cell.length || row.length) {
+    row.push(cell);
+    if (row.some(x => x.trim() !== "")) rows.push(row);
+  }
+  
+  return rows;
+}
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+</script>
+</body>
+</html>
